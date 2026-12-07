@@ -1,0 +1,640 @@
+[
+  {
+    "id": "tab_cortes",
+    "type": "tab",
+    "label": "Cortes de luz",
+    "disabled": false,
+    "info": "Recibe estados por MQTT, registra cortes en PostgreSQL y avisa por webhook (Make)."
+  },
+  {
+    "id": "broker",
+    "type": "mqtt-broker",
+    "name": "Mosquitto",
+    "broker": "mosquitto",
+    "port": "1883",
+    "clientid": "nodered-cortes",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "closeTopic": "",
+    "willTopic": ""
+  },
+  {
+    "id": "pgcfg",
+    "type": "postgreSQLConfig",
+    "name": "Postgres cortes",
+    "host": "postgres",
+    "hostFieldType": "str",
+    "port": 5432,
+    "portFieldType": "num",
+    "database": "cortes",
+    "databaseFieldType": "str",
+    "ssl": "false",
+    "sslFieldType": "bool",
+    "applicationName": "",
+    "applicationNameType": "str",
+    "max": 1,
+    "maxFieldType": "num",
+    "idle": 1000,
+    "idleFieldType": "num",
+    "connectionTimeout": 10000,
+    "connectionTimeoutFieldType": "num",
+    "userFieldType": "env",
+    "userEnv": "PGUSER",
+    "passwordFieldType": "env",
+    "passwordEnv": "PGPASSWORD"
+  },
+  {
+    "id": "ui_base_cortes",
+    "type": "ui_base",
+    "name": "Cortes de luz",
+    "theme": {
+      "name": "theme-light",
+      "lightTheme": {
+        "default": "#0094CE",
+        "baseColor": "#0094CE",
+        "baseFont": "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen-Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif",
+        "edited": true,
+        "reset": false
+      },
+      "darkTheme": {
+        "default": "#097479",
+        "baseColor": "#097479",
+        "baseFont": "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen-Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif",
+        "edited": false
+      },
+      "customTheme": {
+        "name": "Untitled Theme 1",
+        "default": "#4B7930",
+        "baseColor": "#4B7930",
+        "baseFont": "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen-Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif"
+      },
+      "themeState": {
+        "base-color": {
+          "default": "#0094CE",
+          "value": "#0094CE",
+          "edited": false
+        },
+        "page-titlebar-backgroundColor": {
+          "default": "#0094CE",
+          "value": "#0094CE",
+          "edited": false
+        },
+        "page-backgroundColor": {
+          "default": "#fafafa",
+          "value": "#fafafa",
+          "edited": false
+        },
+        "page-sidebar-backgroundColor": {
+          "default": "#ffffff",
+          "value": "#ffffff",
+          "edited": false
+        },
+        "group-textColor": {
+          "default": "#1bbfff",
+          "value": "#1bbfff",
+          "edited": false
+        },
+        "group-borderColor": {
+          "default": "#ffffff",
+          "value": "#ffffff",
+          "edited": false
+        },
+        "group-backgroundColor": {
+          "default": "#ffffff",
+          "value": "#ffffff",
+          "edited": false
+        },
+        "widget-textColor": {
+          "default": "#111111",
+          "value": "#111111",
+          "edited": false
+        },
+        "widget-backgroundColor": {
+          "default": "#0094ce",
+          "value": "#0094ce",
+          "edited": false
+        },
+        "widget-borderColor": {
+          "default": "#ffffff",
+          "value": "#ffffff",
+          "edited": false
+        },
+        "base-font": {
+          "value": "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen-Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif"
+        }
+      },
+      "angularTheme": {
+        "primary": "indigo",
+        "accents": "blue",
+        "warn": "red",
+        "background": "grey",
+        "palette": "light"
+      }
+    },
+    "site": {
+      "name": "Cortes de luz",
+      "hideToolbar": "false",
+      "allowSwipe": "false",
+      "lockMenu": "false",
+      "allowTempTheme": "true",
+      "dateFormat": "DD/MM/YYYY",
+      "sizes": {
+        "sx": 48,
+        "sy": 48,
+        "gx": 6,
+        "gy": 6,
+        "cx": 6,
+        "cy": 6,
+        "px": 0,
+        "py": 0
+      }
+    }
+  },
+  {
+    "id": "ui_tab_demo",
+    "type": "ui_tab",
+    "name": "Demo",
+    "icon": "dashboard",
+    "order": 1,
+    "disabled": false,
+    "hidden": false
+  },
+  {
+    "id": "ui_g_sim",
+    "type": "ui_group",
+    "name": "Simulador: cortar la luz",
+    "tab": "ui_tab_demo",
+    "order": 1,
+    "disp": true,
+    "width": "6",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "ui_g_est",
+    "type": "ui_group",
+    "name": "Estado del barrio",
+    "tab": "ui_tab_demo",
+    "order": 2,
+    "disp": true,
+    "width": "6",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "mqtt_in",
+    "type": "mqtt in",
+    "z": "tab_cortes",
+    "name": "barrio/+/estado",
+    "topic": "barrio/+/estado",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 150,
+    "y": 100,
+    "wires": [
+      [
+        "fn_parse"
+      ]
+    ]
+  },
+  {
+    "id": "fn_parse",
+    "type": "function",
+    "z": "tab_cortes",
+    "name": "topic -> parametros SQL",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "func": "const casa = msg.topic.split('/')[1];\nmsg.params = [casa, String(msg.payload).trim()];\nreturn msg;",
+    "x": 380,
+    "y": 100,
+    "wires": [
+      [
+        "pg_registrar"
+      ]
+    ]
+  },
+  {
+    "id": "pg_registrar",
+    "type": "postgresql",
+    "z": "tab_cortes",
+    "name": "registrar_estado()",
+    "query": "SELECT * FROM registrar_estado($1, $2);",
+    "postgreSQLConfig": "pgcfg",
+    "split": false,
+    "rowsPerMsg": 1,
+    "outputs": 1,
+    "x": 610,
+    "y": 100,
+    "wires": [
+      [
+        "fn_alerta"
+      ]
+    ]
+  },
+  {
+    "id": "fn_alerta",
+    "type": "function",
+    "z": "tab_cortes",
+    "name": "armar alerta (solo si hubo cambio)",
+    "outputs": 2,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "func": "const r = msg.payload && msg.payload[0];\nif (!r || !r.cambio) return [null, null];   // mismo estado que antes: no se alerta de nuevo\nconst sinLuz = r.estado === 'sin_luz';\nconst texto = sinLuz\n  ? `Corte de luz en ${r.nombre} (manzana ${r.manzana})`\n  : `Volvio la luz en ${r.nombre} (manzana ${r.manzana}) tras ${r.duracion_min} min`;\nconst evento = {\n  evento: sinLuz ? 'corte' : 'restablecido',\n  casa: r.casa, nombre: r.nombre, manzana: r.manzana,\n  duracion_min: r.duracion_min, texto, fecha: new Date().toISOString()\n};\nconst toast = { topic: sinLuz ? 'CORTE DE LUZ' : 'LUZ RESTABLECIDA', payload: texto };\nconst url = env.get('MAKE_WEBHOOK_URL');\nconst hook = url ? { url, method: 'POST', headers: { 'Content-Type': 'application/json' }, payload: evento } : null;\nreturn [toast, hook];",
+    "x": 870,
+    "y": 100,
+    "wires": [
+      [
+        "ui_toast_alerta",
+        "dbg_alerta"
+      ],
+      [
+        "http_make"
+      ]
+    ]
+  },
+  {
+    "id": "ui_toast_alerta",
+    "type": "ui_toast",
+    "z": "tab_cortes",
+    "position": "top right",
+    "displayTime": "6",
+    "highlight": "",
+    "sendall": true,
+    "outputs": 0,
+    "ok": "OK",
+    "cancel": "",
+    "raw": false,
+    "className": "",
+    "topic": "",
+    "name": "Alerta en pantalla",
+    "x": 1150,
+    "y": 80,
+    "wires": []
+  },
+  {
+    "id": "dbg_alerta",
+    "type": "debug",
+    "z": "tab_cortes",
+    "name": "alerta",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 1120,
+    "y": 120,
+    "wires": []
+  },
+  {
+    "id": "http_make",
+    "type": "http request",
+    "z": "tab_cortes",
+    "name": "Webhook Make (HTTP)",
+    "method": "use",
+    "ret": "txt",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 1150,
+    "y": 180,
+    "wires": [
+      [
+        "dbg_make"
+      ]
+    ]
+  },
+  {
+    "id": "dbg_make",
+    "type": "debug",
+    "z": "tab_cortes",
+    "name": "respuesta Make",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 1390,
+    "y": 180,
+    "wires": []
+  },
+  {
+    "id": "btn_0",
+    "type": "ui_button",
+    "z": "tab_cortes",
+    "name": "Cortar manzana A",
+    "group": "ui_g_sim",
+    "order": 1,
+    "width": "6",
+    "height": "1",
+    "passthru": false,
+    "label": "Cortar manzana A",
+    "tooltip": "",
+    "color": "#ffffff",
+    "bgcolor": "#d9534f",
+    "className": "",
+    "icon": "",
+    "payload": "{\"accion\":\"cortar\",\"manzana\":\"A\"}",
+    "payloadType": "json",
+    "topic": "simulador/control",
+    "topicType": "str",
+    "x": 150,
+    "y": 260,
+    "wires": [
+      [
+        "mqtt_out_ctl"
+      ]
+    ]
+  },
+  {
+    "id": "btn_1",
+    "type": "ui_button",
+    "z": "tab_cortes",
+    "name": "Cortar manzana B",
+    "group": "ui_g_sim",
+    "order": 2,
+    "width": "6",
+    "height": "1",
+    "passthru": false,
+    "label": "Cortar manzana B",
+    "tooltip": "",
+    "color": "#ffffff",
+    "bgcolor": "#d9534f",
+    "className": "",
+    "icon": "",
+    "payload": "{\"accion\":\"cortar\",\"manzana\":\"B\"}",
+    "payloadType": "json",
+    "topic": "simulador/control",
+    "topicType": "str",
+    "x": 150,
+    "y": 310,
+    "wires": [
+      [
+        "mqtt_out_ctl"
+      ]
+    ]
+  },
+  {
+    "id": "btn_2",
+    "type": "ui_button",
+    "z": "tab_cortes",
+    "name": "Cortar manzana C",
+    "group": "ui_g_sim",
+    "order": 3,
+    "width": "6",
+    "height": "1",
+    "passthru": false,
+    "label": "Cortar manzana C",
+    "tooltip": "",
+    "color": "#ffffff",
+    "bgcolor": "#d9534f",
+    "className": "",
+    "icon": "",
+    "payload": "{\"accion\":\"cortar\",\"manzana\":\"C\"}",
+    "payloadType": "json",
+    "topic": "simulador/control",
+    "topicType": "str",
+    "x": 150,
+    "y": 360,
+    "wires": [
+      [
+        "mqtt_out_ctl"
+      ]
+    ]
+  },
+  {
+    "id": "btn_3",
+    "type": "ui_button",
+    "z": "tab_cortes",
+    "name": "Cortar manzana D",
+    "group": "ui_g_sim",
+    "order": 4,
+    "width": "6",
+    "height": "1",
+    "passthru": false,
+    "label": "Cortar manzana D",
+    "tooltip": "",
+    "color": "#ffffff",
+    "bgcolor": "#d9534f",
+    "className": "",
+    "icon": "",
+    "payload": "{\"accion\":\"cortar\",\"manzana\":\"D\"}",
+    "payloadType": "json",
+    "topic": "simulador/control",
+    "topicType": "str",
+    "x": 150,
+    "y": 410,
+    "wires": [
+      [
+        "mqtt_out_ctl"
+      ]
+    ]
+  },
+  {
+    "id": "btn_4",
+    "type": "ui_button",
+    "z": "tab_cortes",
+    "name": "Cortar TODO el barrio",
+    "group": "ui_g_sim",
+    "order": 5,
+    "width": "6",
+    "height": "1",
+    "passthru": false,
+    "label": "Cortar TODO el barrio",
+    "tooltip": "",
+    "color": "#ffffff",
+    "bgcolor": "#a94442",
+    "className": "",
+    "icon": "",
+    "payload": "{\"accion\":\"cortar\",\"todas\":true}",
+    "payloadType": "json",
+    "topic": "simulador/control",
+    "topicType": "str",
+    "x": 150,
+    "y": 460,
+    "wires": [
+      [
+        "mqtt_out_ctl"
+      ]
+    ]
+  },
+  {
+    "id": "btn_5",
+    "type": "ui_button",
+    "z": "tab_cortes",
+    "name": "Volver la luz: manzana B",
+    "group": "ui_g_sim",
+    "order": 6,
+    "width": "6",
+    "height": "1",
+    "passthru": false,
+    "label": "Volver la luz: manzana B",
+    "tooltip": "",
+    "color": "#ffffff",
+    "bgcolor": "#5cb85c",
+    "className": "",
+    "icon": "",
+    "payload": "{\"accion\":\"volver\",\"manzana\":\"B\"}",
+    "payloadType": "json",
+    "topic": "simulador/control",
+    "topicType": "str",
+    "x": 150,
+    "y": 510,
+    "wires": [
+      [
+        "mqtt_out_ctl"
+      ]
+    ]
+  },
+  {
+    "id": "btn_6",
+    "type": "ui_button",
+    "z": "tab_cortes",
+    "name": "Volver la luz: TODO el barrio",
+    "group": "ui_g_sim",
+    "order": 7,
+    "width": "6",
+    "height": "1",
+    "passthru": false,
+    "label": "Volver la luz: TODO el barrio",
+    "tooltip": "",
+    "color": "#ffffff",
+    "bgcolor": "#3c763d",
+    "className": "",
+    "icon": "",
+    "payload": "{\"accion\":\"volver\",\"todas\":true}",
+    "payloadType": "json",
+    "topic": "simulador/control",
+    "topicType": "str",
+    "x": 150,
+    "y": 560,
+    "wires": [
+      [
+        "mqtt_out_ctl"
+      ]
+    ]
+  },
+  {
+    "id": "mqtt_out_ctl",
+    "type": "mqtt out",
+    "z": "tab_cortes",
+    "name": "simulador/control",
+    "topic": "simulador/control",
+    "qos": "1",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "broker",
+    "x": 430,
+    "y": 400,
+    "wires": []
+  },
+  {
+    "id": "inj_est",
+    "type": "inject",
+    "z": "tab_cortes",
+    "name": "cada 3 s",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "3",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "3",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 140,
+    "y": 660,
+    "wires": [
+      [
+        "pg_estado"
+      ]
+    ]
+  },
+  {
+    "id": "pg_estado",
+    "type": "postgresql",
+    "z": "tab_cortes",
+    "name": "casas sin luz",
+    "query": "SELECT count(*) FILTER (WHERE estado_actual = 'sin_luz')::int AS sin_luz, count(*)::int AS total FROM casas;",
+    "postgreSQLConfig": "pgcfg",
+    "split": false,
+    "rowsPerMsg": 1,
+    "outputs": 1,
+    "x": 340,
+    "y": 660,
+    "wires": [
+      [
+        "fn_estado"
+      ]
+    ]
+  },
+  {
+    "id": "fn_estado",
+    "type": "function",
+    "z": "tab_cortes",
+    "name": "formatear",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "func": "const r = msg.payload[0];\nmsg.payload = `${r.sin_luz} de ${r.total} casas sin luz`;\nreturn msg;",
+    "x": 540,
+    "y": 660,
+    "wires": [
+      [
+        "ui_txt_estado"
+      ]
+    ]
+  },
+  {
+    "id": "ui_txt_estado",
+    "type": "ui_text",
+    "z": "tab_cortes",
+    "group": "ui_g_est",
+    "order": 1,
+    "width": "6",
+    "height": "2",
+    "name": "Estado",
+    "label": "Ahora mismo",
+    "format": "<span style=\"font-size:22px\">{{msg.payload}}</span>",
+    "layout": "col-center",
+    "className": "",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#000000",
+    "x": 740,
+    "y": 660,
+    "wires": []
+  }
+]

@@ -1,0 +1,16 @@
+apiVersion: 1
+datasources:
+  - name: Cortes (PostgreSQL)
+    uid: pg-cortes
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: postgres:5432
+    user: cortes
+    isDefault: true
+    jsonData:
+      database: cortes
+      sslmode: disable
+      postgresVersion: 1600
+      timescaledb: false
+    secureJsonData:
+      password: cortes

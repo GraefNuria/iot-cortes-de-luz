@@ -1,0 +1,70 @@
+# Mapa colaborativo de cortes de luz - se levanta todo con: docker compose up -d --build
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: cortes_mosquitto
+    ports: ["1883:1883"]
+    volumes: ["./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"]
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: cortes_postgres
+    environment:
+      POSTGRES_USER: cortes
+      POSTGRES_PASSWORD: cortes
+      POSTGRES_DB: cortes
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cortes -d cortes"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  nodered:
+    build: ./nodered
+    container_name: cortes_nodered
+    depends_on:
+      postgres: { condition: service_healthy }
+      mosquitto: { condition: service_started }
+    environment:
+      TZ: America/Argentina/Buenos_Aires
+      PGUSER: cortes
+      PGPASSWORD: cortes
+      # URL del webhook de Make (opcional). Si queda vacia, la alerta solo se ve en el dashboard.
+      MAKE_WEBHOOK_URL: ${MAKE_WEBHOOK_URL:-}
+    ports: ["1880:1880"]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: cortes_grafana
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/cortes.json
+      TZ: America/Argentina/Buenos_Aires
+    ports: ["3001:3000"]
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    restart: unless-stopped
+
+  simulador:
+    build: ./simulador
+    container_name: cortes_simulador
+    depends_on: [mosquitto]
+    environment:
+      MQTT_HOST: mosquitto
+      CANTIDAD_CASAS: "20"
+    restart: unless-stopped
+
+volumes:
+  pgdata:
